@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 
@@ -21,6 +22,8 @@ FINAL_MESSAGE = (
     "I hope 2027 brings you clarity, courage and lots of small wins. "
     "Go at your own pace. I'm cheering for you."
 )
+# 1 Jan 2027, 00:00 India / Sri Lanka time (UTC+5:30)
+UNLOCK_AT = datetime(2027, 1, 1, tzinfo=timezone(timedelta(hours=5, minutes=30)))
 # ------------------------------------------
 
 PAGE = """
@@ -146,6 +149,29 @@ st.markdown(
     "<style>header, footer {visibility: hidden;} .block-container {padding: 1rem;}</style>",
     unsafe_allow_html=True,
 )
+
+
+
+@st.fragment(run_every=1)
+def countdown():
+    left = (UNLOCK_AT - datetime.now(timezone.utc)).total_seconds()
+    if left <= 0:
+        st.rerun()  # reload the whole page and open the game
+    minutes, seconds = divmod(int(left), 60)
+    hours, minutes = divmod(minutes, 60)
+    st.markdown(
+        "<div style='text-align:center; padding:80px 10px'>"
+        "<div style='font-size:80px'>🔒</div>"
+        f"<h2>{NAME}, your level unlocks in</h2>"
+        f"<h1 style='font-family:monospace'>{hours:02}:{minutes:02}:{seconds:02}</h1>"
+        "<p>Come back at midnight 🎆</p></div>",
+        unsafe_allow_html=True,
+    )
+
+
+if datetime.now(timezone.utc) < UNLOCK_AT:
+    countdown()
+    st.stop()
 
 data = json.dumps(
     {"name": NAME, "from": FROM, "quests": QUESTS, "message": FINAL_MESSAGE}
